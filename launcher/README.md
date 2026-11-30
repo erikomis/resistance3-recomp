@@ -414,8 +414,11 @@ true }`, `{ running: true }`, `{ firstBoot: true }`, `{ lang: "en" }`,
 `scripts/check_bundle.py <.app|.dmg>` fails when a bundle carries anything
 from the game (names, PS3 file headers, PowerPC/SPU ELFs, big files; a
 debug build's executable is over its 16 MB limit, a release one is not). The
-builds are unsigned: right-click the app and choose Open the first time
-(Gatekeeper).
+app is ad-hoc signed as a whole bundle (`signingIdentity: "-"` in
+`tauri.conf.json`; check it with `codesign --verify --deep --strict`): a
+linker-signed executable alone, as before 0.1.4, has an invalid bundle
+signature that macOS 27 reports as "damaged". It is not notarized: the first
+time, open it, then System Settings > Privacy & Security > Open Anyway.
 
 The icon is an original placeholder (`scripts/make_icon.py`, then `npx
 tauri icon src-tauri/icons/app-icon.png`): a targeting reticle with a double

@@ -97,7 +97,8 @@ pub struct Settings {
     /// PS3_UPSCALE: "" (a plain scale) or "metalfx" (macOS 13+).
     pub upscale: String,
     /// PS3_RES_SCALE: the internal resolution as a multiple of 1280x720,
-    /// "" (native), "1.5" (1080p), "2" (1440p) or "3" (4K). Experimental.
+    /// "" (native), "1.5" (1080p), "2" (1440p), "3" (4K) or "auto" (the
+    /// window host picks it from the screen: 2 on a 1440p one). Experimental.
     pub res_scale: String,
     /// The player's own ICON0.PNG in the Dock instead of the placeholder.
     pub game_icon: bool,
@@ -1156,9 +1157,13 @@ fn valid_window_size(v: &str) -> bool {
 }
 
 /// PS3_RES_SCALE for the `res_scale` setting: a multiple above 1 and up to 4
-/// (the runtime's range, in quarter steps), or None for native (also for
-/// anything unparsable).
+/// (the runtime's range, in quarter steps), "auto" as it is (a build that
+/// does not know it stays native, with one log line), or None for native
+/// (also for anything unparsable).
 fn res_scale_value(v: &str) -> Option<String> {
+    if v.trim().eq_ignore_ascii_case("auto") {
+        return Some("auto".into());
+    }
     let x: f32 = v.trim().parse().ok()?;
     (x > 1.0 && x <= 4.0).then(|| format!("{}", (x * 4.0).round() / 4.0))
 }
@@ -1857,6 +1862,7 @@ const FEATURE_MARKERS: &[&str] = &[
     "PS3_INPUT_MAP",                   // keyboard/mouse bindings, mouse camera, rumble
     "PS3_LUT_STRENGTH",                // SMAA and the present pass's filters
     "PS3_RES_SCALE",                   // internal resolution
+    "PS3_RES_SCALE=auto",              // ...picked from the screen
     "PS3_MODS_DIR",                    // texture packs
     "PS3_WINDOW_MODE",                 // the window host's modes, display, vsync
     "PS3_UPSCALE",                     // MetalFX in the window host
@@ -4017,6 +4023,8 @@ mod tests {
         assert_eq!(res_scale_value("3").as_deref(), Some("3"));
         assert_eq!(res_scale_value("2.6").as_deref(), Some("2.5"));
         assert_eq!(res_scale_value("5"), None);
+        assert_eq!(res_scale_value("auto").as_deref(), Some("auto"));
+        assert_eq!(res_scale_value(" Auto ").as_deref(), Some("auto"));
         assert_eq!(res_scale_value("1080p"), None);
     }
 

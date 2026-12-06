@@ -456,6 +456,11 @@ function renderFeatures() {
   const known = !!status?.builds; // no builds yet: nothing to say
   document.querySelectorAll<HTMLElement>("[data-feature]").forEach((el) => {
     const missing = known && !have.has(el.dataset.feature!);
+    // A choice inside a list: greyed out rather than explained.
+    if (el instanceof HTMLOptionElement) {
+      el.disabled = missing;
+      return;
+    }
     let note = el.querySelector<HTMLElement>(":scope > .needs-rebuild");
     if (missing && !note) {
       note = document.createElement("p");

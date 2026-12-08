@@ -32,7 +32,37 @@ fi
 head=$(git rev-parse HEAD)
 if [ "$head" = "$TOOLKIT_COMMIT" ] && git apply --reverse --check "$PATCH" 2>/dev/null; then
     echo "toolkit already patched: $dest"
+    cp "$PATCH" "$(git rev-parse --git-dir)/port-toolkit.patch"
     exit 0
+fi
+# An earlier version of the patch is applied (the sources were updated since
+# the last build): take it back out, then apply the current one below. The
+# version applied last is kept in the toolkit's .git; a checkout from before
+# that record is matched against the patch's versions in this repository's
+# history. Anything else in the tree still stops the script, which then
+# leaves the tree as it was.
+saved="$(git rev-parse --git-dir)/port-toolkit.patch"
+if [ "$head" = "$TOOLKIT_COMMIT" ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    old=""
+    rel=${PATCH#"$here"/}
+    if [ -f "$saved" ] && git apply --reverse --check "$saved" 2>/dev/null; then
+        old="$saved"
+    elif git -C "$here" rev-parse --git-dir >/dev/null 2>&1; then
+        tmp="$(git rev-parse --git-dir)/port-toolkit.old.patch"
+        for rev in $(git -C "$here" log --format=%H -- "$rel"); do
+            git -C "$here" show "$rev:$rel" > "$tmp" 2>/dev/null || continue
+            if git apply --reverse --check "$tmp" 2>/dev/null; then old="$tmp"; break; fi
+        done
+    fi
+    if [ -n "$old" ]; then
+        git apply --reverse --whitespace=nowarn "$old"
+        if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            git apply --whitespace=nowarn "$old"   # other changes too: leave the tree as it was
+        else
+            echo "toolkit: an earlier version of the port's patch is applied; replacing it"
+        fi
+    fi
+    rm -f "$(git rev-parse --git-dir)/port-toolkit.old.patch"
 fi
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "$dest has local changes and is not a clean $TOOLKIT_COMMIT + patch;" >&2
@@ -41,4 +71,5 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 fi
 git checkout --quiet --detach "$TOOLKIT_COMMIT"
 git apply --whitespace=nowarn "$PATCH"   # third_party/smaa/AreaTex.h is a generated table
+cp "$PATCH" "$saved"
 echo "toolkit ready: $dest (ps3recomp v0.17.0 $(git rev-parse --short HEAD) + resistance3 patch)"

@@ -3,8 +3,6 @@
   "format": 1,
   "name": "Resistance 3",
   "repo": "erikomis/resistance3-recomp",
-  "requires": ["start", "start.macos", "exit_codes", "settings.json", "settings.choices", "settings.slider", "settings.groups"],
-  "min": "0.90.0-beta.27",
   "game": {
     "kind": "iso_or_folder",
     "label": "Your own copy of Resistance 3, US disc BCUS98176, version 1.00: its decrypted disc image (.iso), or its folder with PS3_GAME and PS3_DISC.SFB in it (as RPCS3 uses). Other regions don't work yet.",
@@ -21,8 +19,7 @@
   "prepare": {
     "program": ["Resistance 3 Launcher.app/Contents/MacOS/resistance3-launcher"],
     "args": ["--prepare", "--game", "{game}"],
-    "label": "Building the game for your Mac from your disc (the first time takes 15 to 45 minutes and about 8 GB; macOS may ask once to install Apple's Command Line Tools)",
-    "timeout": 7200
+    "label": "Building the game for your Mac from your disc (the first time takes 15 to 45 minutes and about 8 GB; macOS may ask once to install Apple's Command Line Tools)"
   },
   "config": [
     {
